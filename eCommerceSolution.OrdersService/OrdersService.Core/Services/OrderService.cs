@@ -81,9 +81,9 @@ namespace OrdersService.Core.Services
             return orderResponse;
         }
 
-        public async Task<List<OrderResponse>> GetOrdersByUserIdAsync(Guid userId)
+        public async Task<List<OrderResponse>> GetOrdersByUserIdAsync(Guid userId, OrderQueryParameters? parameters = null)
         {
-            List<OrderResponse>? orderResponses = await _orderRepository.GetOrdersByUserIdAsync(userId);
+            List<OrderResponse>? orderResponses = await _orderRepository.GetOrdersByUserIdAsync(userId, parameters);
             return orderResponses ?? new List<OrderResponse>();
         }
 

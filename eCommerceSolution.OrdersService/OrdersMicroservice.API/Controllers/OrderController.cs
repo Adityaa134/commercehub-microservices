@@ -36,10 +36,10 @@ namespace OrdersMicroservice.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<OrderResponse>>> GetUserOrders()
+        public async Task<ActionResult<IEnumerable<OrderResponse>>> GetUserOrders([FromQuery] OrderQueryParameters parameters)
         {
             Guid userId = GetUserId();
-            List<OrderResponse> orderResponses = await _orderService.GetOrdersByUserIdAsync(userId);
+            List<OrderResponse> orderResponses = await _orderService.GetOrdersByUserIdAsync(userId, parameters);
             return Ok(orderResponses);
         }
 

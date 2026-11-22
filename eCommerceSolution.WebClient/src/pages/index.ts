@@ -7,3 +7,6 @@ export * from './products/ProductsPage';
 export * from './products/TrendingPage';
 export * from './cart/CartPage';
 export * from './wishlist/WishlistPage';
+export * from './checkout/CheckoutPage';
+export * from './orders/OrdersPage';
+export * from './orders/OrderDetailsPage';

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using OrdersService.Core.Domain.Entities;
 using OrdersService.Core.Domain.RepositoryContracts;
 using OrdersService.Core.DTO;
+using OrdersService.Core.Enums;
 using OrdersService.Infrastructure.DBContext;
 
 namespace OrdersService.Infrastructure.Repositories
@@ -56,11 +57,58 @@ namespace OrdersService.Infrastructure.Repositories
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<List<OrderResponse>?> GetOrdersByUserIdAsync(Guid userId)
+        public async Task<List<OrderResponse>?> GetOrdersByUserIdAsync(Guid userId, OrderQueryParameters? parameters = null)
         {
-            return await _dbContext.Orders
+            IQueryable<Order> query = _dbContext.Orders
                 .AsNoTracking()
-                .Where(o => o.UserId == userId)
+                .Where(o => o.UserId == userId);
+
+            if (parameters != null)
+            {
+                if (!string.IsNullOrWhiteSpace(parameters.TimeFilter) &&
+                    !parameters.TimeFilter.Equals("all", StringComparison.OrdinalIgnoreCase))
+                {
+                    DateTime cutoff = parameters.TimeFilter.ToLowerInvariant() switch
+                    {
+                        "lastmonth" or "1month" or "30days" => DateTime.UtcNow.AddMonths(-1),
+                        "6months" => DateTime.UtcNow.AddMonths(-6),
+                        _ => DateTime.MinValue
+                    };
+
+                    if (cutoff != DateTime.MinValue)
+                    {
+                        query = query.Where(o => o.OrderDate >= cutoff);
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(parameters.Status))
+                {
+                    var statuses = parameters.Status
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(s => s.ToLowerInvariant())
+                        .ToList();
+
+                    var targetStatuses = new List<OrderStatus>();
+                    if (statuses.Contains("pending"))
+                        targetStatuses.Add(OrderStatus.Pending);
+                    if (statuses.Contains("confirmed"))
+                        targetStatuses.Add(OrderStatus.Confirmed);
+                    if (statuses.Contains("shipped"))
+                        targetStatuses.Add(OrderStatus.Shipped);
+                    if (statuses.Contains("delivered"))
+                        targetStatuses.Add(OrderStatus.Delivered);
+                    if (statuses.Contains("cancelled"))
+                        targetStatuses.Add(OrderStatus.Cancelled);
+
+                    if (targetStatuses.Any())
+                    {
+                        var distinctStatuses = targetStatuses.Distinct().ToList();
+                        query = query.Where(o => distinctStatuses.Contains(o.OrderStatus));
+                    }
+                }
+            }
+
+            return await query
                 .OrderByDescending(o => o.OrderDate)
                 .Select(o => new OrderResponse
                 {

@@ -6,7 +6,7 @@ namespace OrdersService.Core.ServiceContracts
     {
         Task<OrderResponse> CreateOrderAsync(Guid userId, OrderAddRequest orderAddRequest);
         Task<OrderResponse> GetOrderByIdAsync(Guid userId, Guid orderId);
-        Task<List<OrderResponse>> GetOrdersByUserIdAsync(Guid userId);
+        Task<List<OrderResponse>> GetOrdersByUserIdAsync(Guid userId, OrderQueryParameters? parameters = null);
         Task<bool> IsOrderExistAsync(Guid orderId);
         Task<OrderResponse> CancelOrderAsync(Guid userId, Guid orderId);
     }

@@ -27,7 +27,6 @@ export function Cart() {
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
-  const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   const handleUpdateQuantity = async (item: CartItemResponse, newQuantity: number) => {
     if (newQuantity <= 0) {
@@ -87,7 +86,10 @@ export function Cart() {
   };
 
   const handleProceedToCheckout = () => {
-    setIsCheckingOut(true);
+    if (!isAuthenticated) {
+      navigate('/login?redirect=/checkout');
+      return;
+    }
     navigate('/checkout');
   };
 
@@ -320,25 +322,14 @@ export function Cart() {
 
             <Button
               variant="none"
-              isLoading={isCheckingOut}
-              disabled={isCheckingOut}
               onClick={handleProceedToCheckout}
-              className="w-full bg-[#3355FF] hover:bg-[#2544DD] text-white font-semibold py-3.5 px-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-sm sm:text-base shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full bg-[#3355FF] hover:bg-[#2544DD] text-white font-semibold py-3.5 px-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-sm sm:text-base shadow-sm transition-colors cursor-pointer"
             >
               <span>Proceed to checkout</span>
-              {!isCheckingOut && (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
-              )}
-            </Button>
-
-            <div className="flex items-center justify-center gap-1.5 text-xs text-neutral-500 mt-4">
-              <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
-              <span>Prices include all taxes</span>
-            </div>
+            </Button>
           </div>
         </div>
       </div>
@@ -353,17 +344,13 @@ export function Cart() {
 
         <Button
           variant="none"
-          isLoading={isCheckingOut}
-          disabled={isCheckingOut}
           onClick={handleProceedToCheckout}
-          className="bg-[#3355FF] hover:bg-[#2544DD] text-white font-semibold py-2.5 px-6 rounded-xl flex items-center gap-2 text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+          className="bg-[#3355FF] hover:bg-[#2544DD] text-white font-semibold py-2.5 px-6 rounded-xl flex items-center gap-2 text-sm shadow-sm transition-colors cursor-pointer"
         >
           <span>Checkout</span>
-          {!isCheckingOut && (
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
-          )}
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
         </Button>
       </div>
     </div>
