@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { RootState } from '../../store';
 import { addItem, updateQuantity, removeItem } from '../../store/slices/cartSlice';
 import { toggleWishlistId } from '../../store/slices/wishlistSlice';
@@ -37,6 +38,7 @@ export function ProductCard({
   onToggleWishlist,
   isWishlisted: propIsWishlisted,
 }: ProductCardProps) {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
 
   const cartItems = useSelector((state: RootState) => state.cart.items);
@@ -164,9 +166,10 @@ export function ProductCard({
 
   return (
     <div
+      onClick={() => navigate(`/products/${product.productId}`)}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="bg-white border border-[#E9E6DD] rounded-[14px] overflow-hidden flex flex-col transition-all duration-200 group hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(20,22,26,0.09)]"
+      className="bg-white border border-[#E9E6DD] rounded-[14px] overflow-hidden flex flex-col transition-all duration-200 group hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(20,22,26,0.09)] cursor-pointer"
     >
       <div className="relative aspect-square bg-[#F0EEE7] overflow-hidden">
         {!imageError && product.productImagePath ? (

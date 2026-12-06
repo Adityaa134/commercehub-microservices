@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { store } from './store';
 import './index.css';
 import App from './App';
-import { ProductsPage, TrendingPage, LoginPage, RegisterPage, ForgotPasswordPage, VerifyEmailPage, ConfirmEmailPage, CartPage, WishlistPage, CheckoutPage, OrdersPage, OrderDetailsPage } from './pages';
+import { ProductsPage, ProductDetailsPage, TrendingPage, LoginPage, RegisterPage, ForgotPasswordPage, VerifyEmailPage, ConfirmEmailPage, CartPage, WishlistPage, CheckoutPage, OrdersPage, OrderDetailsPage } from './pages';
 
 const router = createBrowserRouter([
   {
@@ -19,6 +19,10 @@ const router = createBrowserRouter([
       {
         path: 'products',
         element: <ProductsPage />,
+      },
+      {
+        path: 'products/:productId',
+        element: <ProductDetailsPage />,
       },
       {
         path: 'trending',

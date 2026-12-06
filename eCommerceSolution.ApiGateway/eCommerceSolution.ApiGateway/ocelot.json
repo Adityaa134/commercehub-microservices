@@ -490,6 +490,48 @@
         "TimeoutValue": 5000
       }
     },
+    {
+      "UpstreamPathTemplate": "/api/ratings/product/{productId}/summary",
+      "DownstreamPathTemplate": "/api/Rating/product/{productId}/summary",
+      "DownstreamHostAndPorts": [ { "Host": "products-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Get" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
+      "UpstreamPathTemplate": "/api/ratings/product/{productId}",
+      "DownstreamPathTemplate": "/api/Rating/product/{productId}",
+      "DownstreamHostAndPorts": [ { "Host": "products-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Get" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
+      "UpstreamPathTemplate": "/api/ratings",
+      "DownstreamPathTemplate": "/api/Rating",
+      "DownstreamHostAndPorts": [ { "Host": "products-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Post" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
 
     // Orders Microservice
     {

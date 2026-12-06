@@ -16,6 +16,7 @@ namespace ProductsService.Core
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<IImageService,ImageService>();
             services.AddScoped<IWishlistService, WishlistService>();
+            services.AddScoped<IRatingService, RatingService>();
 
             services.AddAutoMapper(cfg=> { }, typeof(ProductMappingProfile).Assembly);
 

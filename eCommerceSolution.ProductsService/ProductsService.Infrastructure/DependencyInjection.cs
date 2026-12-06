@@ -20,6 +20,7 @@ namespace ProductsService.Infrastructure
             services.AddScoped<IProductRepository,ProductRepository>();
             services.AddScoped<ICategoryRepository, CategoryRepository>();
             services.AddScoped<IWishlistRepository, WishlistRepository>();
+            services.AddScoped<IRatingRepository, RatingRepository>();
 
             return services;
         }
