@@ -394,7 +394,7 @@ export function Navbar() {
                             category.subCategories.map((sub) => (
                               <Link
                                 key={sub.categoryId}
-                                to={`/?categoryId=${sub.categoryId}`}
+                                to={`/products?categoryId=${sub.categoryId}`}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className="text-[12.5px] text-[#5F5E5A] hover:text-[#3355FF] transition-colors block"
                               >

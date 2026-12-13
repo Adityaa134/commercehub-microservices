@@ -14,6 +14,7 @@ export * from './auth/ConfirmEmail';
 export * from './home/ProductShowcaseBanner';
 export * from './products/ProductCard';
 export * from './products/ProductGrid';
+export * from './products/ProductListing';
 export * from './products/ProductSearch';
 export * from './products/TrendingGrid';
 export * from './products/ProductDetails';

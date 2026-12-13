@@ -4,6 +4,7 @@ export * from './auth/ForgotPasswordPage';
 export * from './auth/VerifyEmailPage';
 export * from './auth/ConfirmEmailPage';
 export * from './products/ProductsPage';
+export * from './products/ProductListingPage';
 export * from './products/TrendingPage';
 export * from './products/ProductDetailsPage';
 export * from './cart/CartPage';

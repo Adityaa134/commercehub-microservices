@@ -68,7 +68,7 @@ export function Footer() {
                 parentCategories.map((cat) => (
                   <li key={cat.categoryId}>
                     <Link
-                      to={`/?categoryId=${cat.categoryId}`}
+                      to={`/products?categoryId=${cat.categoryId}`}
                       className="hover:text-white transition-colors"
                     >
                       {cat.categoryName}

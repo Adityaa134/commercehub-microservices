@@ -52,7 +52,7 @@ export function CategoryDropdown({
                     category.subCategories.map((sub) => (
                       <Link
                         key={sub.categoryId}
-                        to={`/?categoryId=${sub.categoryId}`}
+                        to={`/products?categoryId=${sub.categoryId}`}
                         className="text-[12.5px] text-[#5F5E5A] hover:text-[#16181C] transition-colors block"
                         onClick={onClose}
                       >
