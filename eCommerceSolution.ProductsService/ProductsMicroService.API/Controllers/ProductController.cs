@@ -32,6 +32,14 @@ namespace ProductsMicroService.API.Controllers
             return Ok(productResponse);
         }
 
+        [HttpGet("admin")]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<ActionResult<PagedResult<ProductResponse>>> GetProductsAdmin([FromQuery] AdminProductQueryParameters parameters)
+        {
+            PagedResult<ProductResponse> result = await _productService.GetProductsAdminAsync(parameters);
+            return Ok(result);
+        }
+
         [HttpGet("admin/{productId:guid}")]
         [Authorize(Roles = Roles.Admin)]
         public async Task<ActionResult<ProductResponse>> GetProductByIdAdmin(Guid productId)

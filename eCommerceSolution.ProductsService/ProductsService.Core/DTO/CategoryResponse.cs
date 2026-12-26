@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ProductsService.Core.DTO
 {
     public class CategoryResponse
@@ -9,6 +11,8 @@ namespace ProductsService.Core.DTO
         public bool IsActive { get; set; }
         public Guid? ParentCategoryId { get; set; }
         public int DisplayOrder { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? ProductCount { get; set; }
         public List<CategoryResponse> SubCategories { get; set; } = new List<CategoryResponse>();
     }
 }

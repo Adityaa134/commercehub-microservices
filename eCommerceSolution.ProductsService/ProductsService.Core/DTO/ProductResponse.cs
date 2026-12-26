@@ -12,6 +12,7 @@ namespace ProductsService.Core.DTO
         public string CategoryName { get; set; } = string.Empty;
         public decimal AverageRating { get; set; }
         public int TotalRatings { get; set; }
+        public bool IsLowStock { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
     }

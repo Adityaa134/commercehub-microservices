@@ -53,11 +53,22 @@ namespace ProductsService.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<List<CategoryResponse>> GetCategoriesAdminAsync()
+        public async Task<List<CategoryResponse>> GetCategoriesAdminAsync(string? search = null)
         {
-            return await _dbContext.Categories
+            IQueryable<Category> query = _dbContext.Categories
                 .AsNoTracking()
-                .Where(c => c.ParentCategoryId == null)
+                .Where(c => c.ParentCategoryId == null);
+
+            string? trimmedSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+
+            if (trimmedSearch != null)
+            {
+                query = query.Where(parent =>
+                    EF.Functions.Like(parent.Name, $"%{trimmedSearch}%") ||
+                    parent.SubCategories.Any(sub => EF.Functions.Like(sub.Name, $"%{trimmedSearch}%")));
+            }
+
+            return await query
                 .OrderBy(c => c.DisplayOrder)
                 .Select(parent => new CategoryResponse
                 {
@@ -68,7 +79,11 @@ namespace ProductsService.Infrastructure.Repositories
                     IsActive = parent.IsActive,
                     ParentCategoryId = parent.ParentCategoryId,
                     DisplayOrder = parent.DisplayOrder,
+                    ProductCount = parent.Products.Count + parent.SubCategories.SelectMany(sc => sc.Products).Count(),
                     SubCategories = parent.SubCategories
+                        .Where(sub => trimmedSearch == null
+                            || EF.Functions.Like(parent.Name, $"%{trimmedSearch}%")
+                            || EF.Functions.Like(sub.Name, $"%{trimmedSearch}%"))
                         .OrderBy(sc => sc.DisplayOrder)
                         .Select(sub => new CategoryResponse
                         {
@@ -77,7 +92,8 @@ namespace ProductsService.Infrastructure.Repositories
                             Description = sub.Description,
                             IsActive = sub.IsActive,
                             ParentCategoryId = sub.ParentCategoryId,
-                            DisplayOrder = sub.DisplayOrder
+                            DisplayOrder = sub.DisplayOrder,
+                            ProductCount = sub.Products.Count
                         }).ToList()
                 })
                 .ToListAsync();
@@ -87,10 +103,21 @@ namespace ProductsService.Infrastructure.Repositories
         {
             return await _dbContext.Categories
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == categoryId && c.IsActive == true);
+                .FirstOrDefaultAsync(c => c.Id == categoryId
+                    && c.IsActive
+                    && (c.ParentCategory == null || c.ParentCategory.IsActive));
         }
 
         public async Task<Category?> GetCategoryByIdAdminAsync(Guid categoryId)
+        {
+            return await _dbContext.Categories
+                .Include(c => c.SubCategories)
+                .Include(c => c.ParentCategory)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == categoryId);
+        }
+
+        public async Task<Category?> GetCategoryDetailsByIdAsync(Guid categoryId)
         {
             return await _dbContext.Categories
                 .AsNoTracking()

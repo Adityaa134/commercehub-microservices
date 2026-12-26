@@ -2,6 +2,7 @@ using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProductsService.Core.Mappers;
+using ProductsService.Core.Options;
 using ProductsService.Core.ServiceContracts;
 using ProductsService.Core.Services;
 
@@ -17,6 +18,9 @@ namespace ProductsService.Core
             services.AddScoped<IImageService,ImageService>();
             services.AddScoped<IWishlistService, WishlistService>();
             services.AddScoped<IRatingService, RatingService>();
+
+            services.AddOptions<ProductSettings>()
+                .BindConfiguration("ProductSettings");
 
             services.AddAutoMapper(cfg=> { }, typeof(ProductMappingProfile).Assembly);
 

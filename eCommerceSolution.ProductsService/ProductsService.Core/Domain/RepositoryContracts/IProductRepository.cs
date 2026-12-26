@@ -14,5 +14,6 @@ namespace ProductsService.Core.Domain.RepositoryContracts
         Task<Product> UpdateProductAsync(Product product);
         Task<bool> UpdateProductStatusAsync(Guid productId, bool isActive);
         Task<(List<Product> Products, int TotalCount)> GetProductsAsync(ProductQueryParameters parameters);
+        Task<(List<Product> Products, int TotalCount)> GetProductsAdminAsync(AdminProductQueryParameters parameters);
     }
 }

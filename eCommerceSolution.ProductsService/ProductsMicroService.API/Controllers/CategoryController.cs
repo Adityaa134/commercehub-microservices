@@ -46,11 +46,10 @@ namespace ProductsMicroService.API.Controllers
             List<CategoryResponse> categoryResponses = await _categoryService.GetCategoriesAsync();
             return Ok(categoryResponses);
         }
-
-        [HttpGet("admin")]
-        public async Task<ActionResult<List<CategoryResponse>>> GetCategoriesAdmin()
+        
+        public async Task<ActionResult<List<CategoryResponse>>> GetCategoriesAdmin([FromQuery] string? search = null)
         {
-            List<CategoryResponse> categoryResponses = await _categoryService.GetCategoriesAdminAsync();
+            List<CategoryResponse> categoryResponses = await _categoryService.GetCategoriesAdminAsync(search);
             return Ok(categoryResponses);
         }
 

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ProductsService.Core.Domain.Entities;
 using ProductsService.Core.Domain.RepositoryContracts;
 using ProductsService.Core.DTO;
+using ProductsService.Core.Options;
 using ProductsService.Infrastructure.DBContext;
 
 namespace ProductsService.Infrastructure.Repositories
@@ -9,10 +11,12 @@ namespace ProductsService.Infrastructure.Repositories
     public class ProductRepository : IProductRepository
     {
         private readonly ApplicationDbContext _dbContext;
+        private readonly ProductSettings _productSettings;
 
-        public ProductRepository(ApplicationDbContext dbContext)
+        public ProductRepository(ApplicationDbContext dbContext, IOptions<ProductSettings> productSettingsOptions)
         {
             _dbContext = dbContext;
+            _productSettings = productSettingsOptions.Value;
         }
 
         public async Task<Product> AddProductAsync(Product product)
@@ -27,13 +31,17 @@ namespace ProductsService.Infrastructure.Repositories
             return await _dbContext.Products
                 .Include(p => p.Category)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == productId && p.IsActive && p.Category.IsActive);
+                .FirstOrDefaultAsync(p => p.Id == productId
+                    && p.IsActive
+                    && p.Category.IsActive
+                    && (p.Category.ParentCategory == null || p.Category.ParentCategory.IsActive));
         }
 
         public async Task<Product?> GetProductByIdAdminAsync(Guid productId)
         {
             return await _dbContext.Products
                 .Include(p => p.Category)
+                    .ThenInclude(c => c.ParentCategory)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == productId);
         }
@@ -73,7 +81,10 @@ namespace ProductsService.Infrastructure.Repositories
         {
             return await _dbContext.Products
                 .AsNoTracking()
-                .Where(p => productIds.Contains(p.Id) && p.IsActive && p.Category.IsActive)
+                .Where(p => productIds.Contains(p.Id)
+                    && p.IsActive
+                    && p.Category.IsActive
+                    && (p.Category.ParentCategory == null || p.Category.ParentCategory.IsActive))
                 .Select(p => new ProductBatchResponse
                 {
                     ProductId = p.Id,
@@ -91,7 +102,9 @@ namespace ProductsService.Infrastructure.Repositories
             IQueryable<Product> query = _dbContext.Products
                 .Include(p => p.Category)
                 .AsNoTracking()
-                .Where(p => p.IsActive && p.Category.IsActive);
+                .Where(p => p.IsActive
+                    && p.Category.IsActive
+                    && (p.Category.ParentCategory == null || p.Category.ParentCategory.IsActive));
 
             if (!string.IsNullOrWhiteSpace(parameters.Search))
             {
@@ -131,6 +144,43 @@ namespace ProductsService.Infrastructure.Repositories
             };
 
             List<Product> products = await query
+                .Skip((parameters.Page - 1) * parameters.Limit)
+                .Take(parameters.Limit)
+                .ToListAsync();
+
+            return (products, totalCount);
+        }
+
+        public async Task<(List<Product> Products, int TotalCount)> GetProductsAdminAsync(AdminProductQueryParameters parameters)
+        {
+            IQueryable<Product> query = _dbContext.Products
+                .Include(p => p.Category)
+                .AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(parameters.Search))
+            {
+                string search = parameters.Search.Trim();
+                query = query.Where(p => EF.Functions.Like(p.Name, $"%{search}%"));
+            }
+
+            if (!string.IsNullOrWhiteSpace(parameters.Status))
+            {
+                int lowStockThreshold = _productSettings.LowStockThreshold;
+                string status = parameters.Status.Trim().ToLowerInvariant();
+
+                query = status switch
+                {
+                    "active" => query.Where(p => p.IsActive),
+                    "inactive" => query.Where(p => !p.IsActive),
+                    "lowstock" => query.Where(p => p.QuantityInStock <= lowStockThreshold),
+                    _ => query
+                };
+            }
+
+            int totalCount = await query.CountAsync();
+
+            List<Product> products = await query
+                .OrderByDescending(p => p.CreatedAt)
                 .Skip((parameters.Page - 1) * parameters.Limit)
                 .Take(parameters.Limit)
                 .ToListAsync();

@@ -13,7 +13,8 @@ namespace ProductsService.Core.Mappers
 
             CreateMap<Category, CategoryResponse>()
                 .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.Id))
-                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Name));
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Name))
+                .ForMember(dest => dest.ProductCount, opt => opt.Ignore());
         }
     }
 }

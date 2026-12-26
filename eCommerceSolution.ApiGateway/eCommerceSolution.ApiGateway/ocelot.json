@@ -192,6 +192,20 @@
       }
     },
     {
+      "UpstreamPathTemplate": "/api/products/admin",
+      "DownstreamPathTemplate": "/api/Product/admin",
+      "DownstreamHostAndPorts": [ { "Host": "products-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Get" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
       "UpstreamPathTemplate": "/api/products/{productId}/status",
       "DownstreamPathTemplate": "/api/Product/{productId}/status",
       "DownstreamHostAndPorts": [ { "Host": "products-service", "Port": 8080 } ],
@@ -317,7 +331,6 @@
       "UpstreamScheme": "http",
       "RouteIsCaseSensitive": false,
       "Priority": 1,
-      "FileCacheOptions": { "TtlSeconds": 30 },
       "QoSOptions": {
         "ExceptionsAllowedBeforeBreaking": 3,
         "DurationOfBreak": 10000,
@@ -345,7 +358,6 @@
       "UpstreamHttpMethod": [ "Get" ],
       "UpstreamScheme": "http",
       "RouteIsCaseSensitive": false,
-      "FileCacheOptions": { "TtlSeconds": 30 },
       "QoSOptions": {
         "ExceptionsAllowedBeforeBreaking": 3,
         "DurationOfBreak": 10000,

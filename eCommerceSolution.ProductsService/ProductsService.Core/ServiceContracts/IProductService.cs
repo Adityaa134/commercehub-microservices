@@ -12,5 +12,6 @@ namespace ProductsService.Core.ServiceContracts
         Task<ProductResponse> UpdateProductStatusAsync(Guid productId, bool isActive);
         Task<bool> IsProductExistAsync(Guid productId);
         Task<PagedResult<ProductResponse>> GetProductsAsync(ProductQueryParameters parameters);
+        Task<PagedResult<ProductResponse>> GetProductsAdminAsync(AdminProductQueryParameters parameters);
     }
 }

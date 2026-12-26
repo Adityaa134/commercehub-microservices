@@ -6,7 +6,7 @@ namespace ProductsService.Core.ServiceContracts
     {
         Task<CategoryResponse> CreateCategoryAsync(CategoryAddRequest categoryAddRequest);
         Task<List<CategoryResponse>> GetCategoriesAsync();
-        Task<List<CategoryResponse>> GetCategoriesAdminAsync();
+        Task<List<CategoryResponse>> GetCategoriesAdminAsync(string? search = null);
         Task<CategoryResponse> GetCategoryByIdAsync(Guid categoryId);
         Task<CategoryResponse> GetCategoryByIdAdminAsync(Guid categoryId);
         Task<bool> IsCategoryExistAsync(Guid categoryId);

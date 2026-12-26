@@ -70,9 +70,9 @@ namespace ProductsService.Core.Services
             return categoryResponses;
         }
 
-        public async Task<List<CategoryResponse>> GetCategoriesAdminAsync()
+        public async Task<List<CategoryResponse>> GetCategoriesAdminAsync(string? search = null)
         {
-            List<CategoryResponse> categoryResponses = await _categoryRepository.GetCategoriesAdminAsync();
+            List<CategoryResponse> categoryResponses = await _categoryRepository.GetCategoriesAdminAsync(search);
             foreach (CategoryResponse categoryResponse in categoryResponses)
             {
                 if (!string.IsNullOrEmpty(categoryResponse.CategoryImagePath))
@@ -130,7 +130,7 @@ namespace ProductsService.Core.Services
             if (categoryId == Guid.Empty)
                 throw new BusinessValidationException("Category Id cannot be empty.");
 
-            Category? category = await _categoryRepository.GetCategoryByIdAdminAsync(categoryId);
+            Category? category = await _categoryRepository.GetCategoryDetailsByIdAsync(categoryId);
             if (category == null)
                 throw new NotFoundException("Category not found.");
 

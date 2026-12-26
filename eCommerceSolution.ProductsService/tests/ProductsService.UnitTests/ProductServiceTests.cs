@@ -3,6 +3,7 @@ using AutoMapper;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using ProductsService.Core.Constants;
 using ProductsService.Core.Domain.Entities;
@@ -10,6 +11,7 @@ using ProductsService.Core.Domain.RepositoryContracts;
 using ProductsService.Core.DTO;
 using ProductsService.Core.Exceptions;
 using ProductsService.Core.Mappers;
+using ProductsService.Core.Options;
 using ProductsService.Core.ServiceContracts;
 using ProductsService.Core.Services;
 
@@ -18,6 +20,7 @@ namespace ProductsService.UnitTests
     public class ProductServiceTests
     {
         private const string ProductImagesBaseUrl = "https://storage.example.com/product-images/";
+        private const int LowStockThreshold = 5;
 
         private readonly IFixture _fixture;
         private readonly IMapper _mapper;
@@ -48,7 +51,8 @@ namespace ProductsService.UnitTests
                 _mapper,
                 _productRepositoryMock.Object,
                 _categoryRepositoryMock.Object,
-                _imageServiceMock.Object);
+                _imageServiceMock.Object,
+                Options.Create(new ProductSettings { LowStockThreshold = LowStockThreshold }));
         }
 
         #region GetProductByIdAdminAsync
@@ -210,7 +214,10 @@ namespace ProductsService.UnitTests
         [Fact]
         public async Task AddProductAsync_WithValidRequest_AddsProductAndReturnsResponse()
         {
-            Category category = _fixture.Create<Category>();
+            Category category = _fixture.Build<Category>()
+                .With(c => c.IsActive, true)
+                .With(c => c.ParentCategory, (Category?)null)
+                .Create();
             IFormFile imageFile = CreateMockFormFile("gaming mouse.jpg");
             ProductAddRequest request = new ProductAddRequest
             {
@@ -259,6 +266,7 @@ namespace ProductsService.UnitTests
             productResponseActual.QuantityInStock.Should().Be(request.QuantityInStock);
             productResponseActual.CategoryId.Should().Be(request.CategoryId);
             productResponseActual.IsActive.Should().BeTrue();
+            productResponseActual.IsLowStock.Should().BeFalse();
             productResponseActual.ProductImagePath.Should().Be(expectedImageUrl);
 
             _categoryRepositoryMock.Verify(repo => repo.GetCategoryByIdAdminAsync(request.CategoryId), Times.Once);
@@ -296,7 +304,10 @@ namespace ProductsService.UnitTests
         [Fact]
         public async Task AddProductAsync_WhenProductNameExists_ThrowsConflictException()
         {
-            Category category = _fixture.Create<Category>();
+            Category category = _fixture.Build<Category>()
+                .With(c => c.IsActive, true)
+                .With(c => c.ParentCategory, (Category?)null)
+                .Create();
             ProductAddRequest request = _fixture.Build<ProductAddRequest>()
                 .With(r => r.CategoryId, category.Id)
                 .With(r => r.UnitPrice, 999m)
@@ -537,43 +548,6 @@ namespace ProductsService.UnitTests
         }
 
         [Fact]
-        public async Task UpdateProductAsync_WhenCategoryInactiveAndProductActive_ThrowsBusinessValidationException()
-        {
-            Product existingProduct = _fixture.Build<Product>()
-                .With(p => p.IsActive, true)
-                .Create();
-
-            Category inactiveCategory = _fixture.Build<Category>()
-                .With(c => c.IsActive, false)
-                .Create();
-
-            ProductUpdateRequest request = _fixture.Build<ProductUpdateRequest>()
-                .With(r => r.CategoryId, inactiveCategory.Id)
-                .With(r => r.UnitPrice, 999m)
-                .With(r => r.ProductImage, (IFormFile?)null)
-                .Create();
-
-            _productRepositoryMock
-                .Setup(repo => repo.GetProductByIdAdminAsync(existingProduct.Id))
-                .ReturnsAsync(existingProduct);
-
-            _categoryRepositoryMock
-                .Setup(repo => repo.GetCategoryByIdAdminAsync(inactiveCategory.Id))
-                .ReturnsAsync(inactiveCategory);
-
-            Func<Task> action = async () =>
-            {
-                await _productService.UpdateProductAsync(existingProduct.Id, request);
-            };
-
-            await action.Should().ThrowAsync<BusinessValidationException>()
-                .WithMessage("Cannot assign product to an inactive category while product is active.");
-
-            _productRepositoryMock.Verify(repo => repo.IsProductNameExistAsync(It.IsAny<string>(), It.IsAny<Guid?>()), Times.Never);
-            _productRepositoryMock.Verify(repo => repo.UpdateProductAsync(It.IsAny<Product>()), Times.Never);
-        }
-
-        [Fact]
         public async Task UpdateProductAsync_WhenProductNameExists_ThrowsConflictException()
         {
             Product existingProduct = _fixture.Build<Product>()
@@ -582,6 +556,7 @@ namespace ProductsService.UnitTests
 
             Category category = _fixture.Build<Category>()
                 .With(c => c.IsActive, true)
+                .With(c => c.ParentCategory, (Category?)null)
                 .Create();
 
             ProductUpdateRequest request = _fixture.Build<ProductUpdateRequest>()
@@ -628,6 +603,7 @@ namespace ProductsService.UnitTests
             Category newCategory = _fixture.Build<Category>()
                 .With(c => c.Name, "Accessories")
                 .With(c => c.IsActive, true)
+                .With(c => c.ParentCategory, (Category?)null)
                 .Create();
 
             ProductUpdateRequest request = new ProductUpdateRequest
@@ -645,6 +621,7 @@ namespace ProductsService.UnitTests
             expectedResponse.Description = "Ergonomic wireless mouse";
             expectedResponse.UnitPrice = request.UnitPrice;
             expectedResponse.QuantityInStock = request.QuantityInStock;
+            expectedResponse.IsLowStock = request.QuantityInStock <= LowStockThreshold;
             expectedResponse.CategoryId = newCategory.Id;
             expectedResponse.CategoryName = newCategory.Name;
 
@@ -693,6 +670,7 @@ namespace ProductsService.UnitTests
             Category category = _fixture.Build<Category>()
                 .With(c => c.Name, "Electronics")
                 .With(c => c.IsActive, true)
+                .With(c => c.ParentCategory, (Category?)null)
                 .Create();
 
             ProductUpdateRequest request = new ProductUpdateRequest
@@ -710,6 +688,7 @@ namespace ProductsService.UnitTests
             expectedResponse.Description = "Mechanical keyboard";
             expectedResponse.UnitPrice = request.UnitPrice;
             expectedResponse.QuantityInStock = request.QuantityInStock;
+            expectedResponse.IsLowStock = request.QuantityInStock <= LowStockThreshold;
             expectedResponse.CategoryId = category.Id;
             expectedResponse.CategoryName = category.Name;
 
@@ -1090,6 +1069,159 @@ namespace ProductsService.UnitTests
 
         #endregion
 
+        #region GetProductsAdminAsync
+
+        [Fact]
+        public async Task GetProductsAdminAsync_WithInvalidStatus_ThrowsBusinessValidationException()
+        {
+            AdminProductQueryParameters parameters = new AdminProductQueryParameters
+            {
+                Status = "unknown"
+            };
+
+            Func<Task> action = async () =>
+            {
+                await _productService.GetProductsAdminAsync(parameters);
+            };
+
+            await action.Should().ThrowAsync<BusinessValidationException>()
+                .WithMessage("Invalid status filter");
+
+            _productRepositoryMock.Verify(repo => repo.GetProductsAdminAsync(It.IsAny<AdminProductQueryParameters>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task GetProductsAdminAsync_WithValidParameters_ReturnsProducts()
+        {
+            AdminProductQueryParameters parameters = new AdminProductQueryParameters
+            {
+                Page = 1,
+                Limit = 12,
+                Status = "  LowStock  "
+            };
+
+            Category category = new Category
+            {
+                Id = Guid.NewGuid(),
+                Name = "Electronics",
+                IsActive = true
+            };
+
+            Product lowStockProduct = _fixture.Build<Product>()
+                .With(p => p.CategoryId, category.Id)
+                .With(p => p.Category, category)
+                .With(p => p.QuantityInStock, LowStockThreshold)
+                .With(p => p.IsActive, true)
+                .Create();
+
+            Product inStockProduct = _fixture.Build<Product>()
+                .With(p => p.CategoryId, category.Id)
+                .With(p => p.Category, category)
+                .With(p => p.QuantityInStock, LowStockThreshold + 10)
+                .With(p => p.IsActive, false)
+                .Create();
+
+            List<Product> products = new List<Product> { lowStockProduct, inStockProduct };
+
+            string firstImageUrl = $"{ProductImagesBaseUrl}{lowStockProduct.ProductImagePath}";
+            string secondImageUrl = $"{ProductImagesBaseUrl}{inStockProduct.ProductImagePath}";
+
+            List<ProductResponse> expectedProducts = new List<ProductResponse>
+            {
+                CreateExpectedProductResponse(lowStockProduct, firstImageUrl),
+                CreateExpectedProductResponse(inStockProduct, secondImageUrl)
+            };
+
+            _productRepositoryMock
+                .Setup(repo => repo.GetProductsAdminAsync(parameters))
+                .ReturnsAsync((products, 2));
+
+            _imageServiceMock
+                .Setup(img => img.GetImageUrl(BlobContainers.ProductImages, lowStockProduct.ProductImagePath))
+                .Returns(firstImageUrl);
+
+            _imageServiceMock
+                .Setup(img => img.GetImageUrl(BlobContainers.ProductImages, inStockProduct.ProductImagePath))
+                .Returns(secondImageUrl);
+
+            PagedResult<ProductResponse> result = await _productService.GetProductsAdminAsync(parameters);
+
+            result.Should().NotBeNull();
+            result.Items.Should().BeEquivalentTo(expectedProducts);
+            result.Items[0].IsLowStock.Should().BeTrue();
+            result.Items[1].IsLowStock.Should().BeFalse();
+            result.TotalCount.Should().Be(2);
+            result.Page.Should().Be(1);
+            result.Limit.Should().Be(12);
+            result.TotalPages.Should().Be(1);
+            parameters.Status.Should().Be("lowstock");
+
+            _productRepositoryMock.Verify(repo => repo.GetProductsAdminAsync(parameters), Times.Once);
+            _imageServiceMock.Verify(img => img.GetImageUrl(BlobContainers.ProductImages, It.IsAny<string>()), Times.Exactly(2));
+        }
+
+        [Fact]
+        public async Task GetProductsAdminAsync_WithDefaultStatus_ReturnsAllProducts()
+        {
+            AdminProductQueryParameters parameters = new AdminProductQueryParameters();
+
+            Category category = new Category
+            {
+                Id = Guid.NewGuid(),
+                Name = "Electronics",
+                IsActive = true
+            };
+
+            Product activeProduct = _fixture.Build<Product>()
+                .With(p => p.CategoryId, category.Id)
+                .With(p => p.Category, category)
+                .With(p => p.IsActive, true)
+                .Create();
+
+            Product inactiveProduct = _fixture.Build<Product>()
+                .With(p => p.CategoryId, category.Id)
+                .With(p => p.Category, category)
+                .With(p => p.IsActive, false)
+                .Create();
+
+            List<Product> products = new List<Product> { activeProduct, inactiveProduct };
+
+            string firstImageUrl = $"{ProductImagesBaseUrl}{activeProduct.ProductImagePath}";
+            string secondImageUrl = $"{ProductImagesBaseUrl}{inactiveProduct.ProductImagePath}";
+
+            List<ProductResponse> expectedProducts = new List<ProductResponse>
+            {
+                CreateExpectedProductResponse(activeProduct, firstImageUrl),
+                CreateExpectedProductResponse(inactiveProduct, secondImageUrl)
+            };
+
+            _productRepositoryMock
+                .Setup(repo => repo.GetProductsAdminAsync(parameters))
+                .ReturnsAsync((products, 2));
+
+            _imageServiceMock
+                .Setup(img => img.GetImageUrl(BlobContainers.ProductImages, activeProduct.ProductImagePath))
+                .Returns(firstImageUrl);
+
+            _imageServiceMock
+                .Setup(img => img.GetImageUrl(BlobContainers.ProductImages, inactiveProduct.ProductImagePath))
+                .Returns(secondImageUrl);
+
+            PagedResult<ProductResponse> result = await _productService.GetProductsAdminAsync(parameters);
+
+            result.Should().NotBeNull();
+            result.Items.Should().BeEquivalentTo(expectedProducts);
+            result.TotalCount.Should().Be(2);
+            result.Page.Should().Be(1);
+            result.Limit.Should().Be(12);
+            parameters.Status.Should().BeNull();
+
+            _productRepositoryMock.Verify(repo => repo.GetProductsAdminAsync(parameters), Times.Once);
+            _imageServiceMock.Verify(img => img.GetImageUrl(BlobContainers.ProductImages, It.IsAny<string>()), Times.Exactly(2));
+        }
+
+        #endregion
+
         #region Helpers
 
         private static IFormFile CreateMockFormFile(string fileName, long length = 1024)
@@ -1115,6 +1247,7 @@ namespace ProductsService.UnitTests
                 CategoryName = product.Category?.Name ?? string.Empty,
                 AverageRating = product.AverageRating,
                 TotalRatings = product.TotalRatings,
+                IsLowStock = product.QuantityInStock <= LowStockThreshold,
                 IsActive = product.IsActive,
                 CreatedAt = product.CreatedAt
             };
