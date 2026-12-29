@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrdersService.Core.Constants;
 using OrdersService.Core.DTO;
 using OrdersService.Core.Exceptions;
 using OrdersService.Core.ServiceContracts;
@@ -35,6 +36,14 @@ namespace OrdersMicroservice.API.Controllers
             return Ok(orderResponse);
         }
 
+        [HttpGet("admin/{orderId:guid}")]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<ActionResult<OrderResponse>> GetOrderByIdAdmin(Guid orderId)
+        {
+            OrderResponse orderResponse = await _orderService.GetOrderByIdAdminAsync(orderId);
+            return Ok(orderResponse);
+        }
+
         [HttpGet]
         public async Task<ActionResult<IEnumerable<OrderResponse>>> GetUserOrders([FromQuery] OrderQueryParameters parameters)
         {
@@ -43,11 +52,27 @@ namespace OrdersMicroservice.API.Controllers
             return Ok(orderResponses);
         }
 
+        [HttpGet("admin")]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<ActionResult<PagedResult<AdminOrderResponse>>> GetOrdersAdmin([FromQuery] AdminOrderQueryParameters parameters)
+        {
+            PagedResult<AdminOrderResponse> result = await _orderService.GetOrdersAdminAsync(parameters);
+            return Ok(result);
+        }
+
         [HttpPatch("{orderId:guid}/cancel")]
         public async Task<ActionResult<OrderResponse>> CancelOrder(Guid orderId)
         {
             Guid userId = GetUserId();
             OrderResponse orderResponse = await _orderService.CancelOrderAsync(userId, orderId);
+            return Ok(orderResponse);
+        }
+
+        [HttpPatch("{orderId:guid}/status")]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<ActionResult<OrderResponse>> UpdateOrderStatus(Guid orderId, OrderStatusUpdateRequest request)
+        {
+            OrderResponse orderResponse = await _orderService.UpdateOrderStatusAsync(orderId, request);
             return Ok(orderResponse);
         }
 

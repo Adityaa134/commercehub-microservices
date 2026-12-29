@@ -81,10 +81,49 @@ namespace OrdersService.Core.Services
             return orderResponse;
         }
 
+        public async Task<OrderResponse> GetOrderByIdAdminAsync(Guid orderId)
+        {
+            if (orderId == Guid.Empty)
+                throw new BusinessValidationException("Order ID cannot be empty.");
+
+            OrderResponse? orderResponse = await _orderRepository.GetOrderByIdAsync(orderId);
+            if (orderResponse == null)
+                throw new NotFoundException("Order was not found.");
+
+            return orderResponse;
+        }
+
         public async Task<List<OrderResponse>> GetOrdersByUserIdAsync(Guid userId, OrderQueryParameters? parameters = null)
         {
             List<OrderResponse>? orderResponses = await _orderRepository.GetOrdersByUserIdAsync(userId, parameters);
             return orderResponses ?? new List<OrderResponse>();
+        }
+
+        public async Task<PagedResult<AdminOrderResponse>> GetOrdersAdminAsync(AdminOrderQueryParameters parameters)
+        {
+            if (!string.IsNullOrWhiteSpace(parameters.Status))
+            {
+                string normalizedStatus = parameters.Status.Trim().ToLowerInvariant();
+                if (normalizedStatus is not ("all" or "pending" or "confirmed" or "shipped" or "delivered" or "cancelled"))
+                {
+                    throw new BusinessValidationException("Invalid status filter.");
+                }
+
+                parameters.Status = normalizedStatus;
+            }
+
+            parameters.Page = parameters.Page > 0 ? (parameters.Page > 50 ? 50 : parameters.Page) : 1;
+            parameters.Limit = parameters.Limit > 0 ? (parameters.Limit > 100 ? 100 : parameters.Limit) : 12;
+
+            var (orders, totalCount) = await _orderRepository.GetOrdersAdminAsync(parameters);
+
+            return new PagedResult<AdminOrderResponse>
+            {
+                Items = orders,
+                TotalCount = totalCount,
+                Page = parameters.Page,
+                Limit = parameters.Limit
+            };
         }
 
         public async Task<bool> IsOrderExistAsync(Guid orderId)
@@ -115,6 +154,47 @@ namespace OrdersService.Core.Services
                 throw new BusinessValidationException("This order cannot be cancelled as it has already been shipped or delivered.");
 
             order.OrderStatus = OrderStatus.Cancelled;
+
+            Order updatedOrder = await _orderRepository.UpdateOrderAsync(order);
+
+            return _mapper.Map<OrderResponse>(updatedOrder);
+        }
+
+        public async Task<OrderResponse> UpdateOrderStatusAsync(Guid orderId, OrderStatusUpdateRequest request)
+        {
+            if (orderId == Guid.Empty)
+                throw new BusinessValidationException("Order ID cannot be empty.");
+
+            if (!request.OrderStatus.HasValue || !Enum.IsDefined(typeof(OrderStatus), request.OrderStatus.Value))
+                throw new BusinessValidationException("Invalid order status.");
+
+            OrderStatus newStatus = request.OrderStatus.Value;
+
+            if (newStatus == OrderStatus.Cancelled)
+                throw new BusinessValidationException("Admins cannot cancel orders.");
+
+            Order? order = await _orderRepository.GetOrderEntityByIdAsync(orderId);
+            if (order == null)
+                throw new NotFoundException("Order was not found.");
+
+            if (order.OrderStatus == OrderStatus.Cancelled)
+                throw new BusinessValidationException("Cannot update status of a cancelled order.");
+
+            if (order.OrderStatus == OrderStatus.Delivered)
+                throw new BusinessValidationException("Delivered order status cannot be changed.");
+
+            OrderStatus? allowedNextStatus = order.OrderStatus switch
+            {
+                OrderStatus.Pending => OrderStatus.Confirmed,
+                OrderStatus.Confirmed => OrderStatus.Shipped,
+                OrderStatus.Shipped => OrderStatus.Delivered,
+                _ => null
+            };
+
+            if (allowedNextStatus == null || newStatus != allowedNextStatus.Value)
+                throw new BusinessValidationException($"Cannot change order status from {order.OrderStatus} to {newStatus}.");
+
+            order.OrderStatus = newStatus;
 
             Order updatedOrder = await _orderRepository.UpdateOrderAsync(order);
 

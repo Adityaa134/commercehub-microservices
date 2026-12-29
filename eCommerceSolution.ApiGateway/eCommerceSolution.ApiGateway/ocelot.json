@@ -547,10 +547,52 @@
 
     // Orders Microservice
     {
+      "UpstreamPathTemplate": "/api/orders/admin",
+      "DownstreamPathTemplate": "/api/Order/admin",
+      "DownstreamHostAndPorts": [ { "Host": "orders-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Get" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
+      "UpstreamPathTemplate": "/api/orders/{orderId}/status",
+      "DownstreamPathTemplate": "/api/Order/{orderId}/status",
+      "DownstreamHostAndPorts": [ { "Host": "orders-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Patch" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
       "UpstreamPathTemplate": "/api/orders/{orderId}/cancel",
       "DownstreamPathTemplate": "/api/Order/{orderId}/cancel",
       "DownstreamHostAndPorts": [ { "Host": "orders-service", "Port": 8080 } ],
       "UpstreamHttpMethod": [ "Patch" ],
+      "UpstreamScheme": "http",
+      "RouteIsCaseSensitive": false,
+      "Priority": 2,
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
+      "UpstreamPathTemplate": "/api/orders/admin/{orderId}",
+      "DownstreamPathTemplate": "/api/Order/admin/{orderId}",
+      "DownstreamHostAndPorts": [ { "Host": "orders-service", "Port": 8080 } ],
+      "UpstreamHttpMethod": [ "Get" ],
       "UpstreamScheme": "http",
       "RouteIsCaseSensitive": false,
       "Priority": 2,

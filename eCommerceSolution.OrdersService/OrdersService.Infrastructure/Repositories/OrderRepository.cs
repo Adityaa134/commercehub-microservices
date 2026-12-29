@@ -139,6 +139,66 @@ namespace OrdersService.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<(List<AdminOrderResponse> Orders, int TotalCount)> GetOrdersAdminAsync(AdminOrderQueryParameters parameters)
+        {
+            IQueryable<Order> query = _dbContext.Orders.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(parameters.Search))
+            {
+                string search = parameters.Search.Trim();
+                string orderIdSearch = search.TrimStart('#').Replace("-", "");
+
+                if (!string.IsNullOrEmpty(orderIdSearch))
+                {
+                    query = query.Where(o =>
+                        EF.Functions.Like(o.ShippingFullName, $"%{search}%") ||
+                        EF.Functions.Like(o.Id.ToString().Replace("-", ""), $"{orderIdSearch}%"));
+                }
+                else
+                {
+                    query = query.Where(o => EF.Functions.Like(o.ShippingFullName, $"%{search}%"));
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(parameters.Status))
+            {
+                OrderStatus? targetStatus = parameters.Status.Trim().ToLowerInvariant() switch
+                {
+                    "pending" => OrderStatus.Pending,
+                    "confirmed" => OrderStatus.Confirmed,
+                    "shipped" => OrderStatus.Shipped,
+                    "delivered" => OrderStatus.Delivered,
+                    "cancelled" => OrderStatus.Cancelled,
+                    _ => null
+                };
+
+                if (targetStatus.HasValue)
+                {
+                    query = query.Where(o => o.OrderStatus == targetStatus.Value);
+                }
+            }
+
+            int totalCount = await query.CountAsync();
+
+            List<AdminOrderResponse> orders = await query
+                .OrderByDescending(o => o.OrderDate)
+                .Skip((parameters.Page - 1) * parameters.Limit)
+                .Take(parameters.Limit)
+                .Select(o => new AdminOrderResponse
+                {
+                    OrderId = o.Id,
+                    OrderDate = o.OrderDate,
+                    ShippingFullName = o.ShippingFullName,
+                    ShippingCity = o.ShippingCity,
+                    TotalItems = o.OrderItems.Sum(oi => oi.Quantity),
+                    TotalPrice = o.TotalPrice,
+                    OrderStatus = o.OrderStatus.ToString()
+                })
+                .ToListAsync();
+
+            return (orders, totalCount);
+        }
+
         public async Task<bool> IsOrderExistAsync(Guid orderId)
         {
             return await _dbContext.Orders.AnyAsync(o => o.Id == orderId);

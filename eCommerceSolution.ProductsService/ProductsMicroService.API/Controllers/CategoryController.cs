@@ -47,6 +47,7 @@ namespace ProductsMicroService.API.Controllers
             return Ok(categoryResponses);
         }
         
+        [HttpGet("admin")]
         public async Task<ActionResult<List<CategoryResponse>>> GetCategoriesAdmin([FromQuery] string? search = null)
         {
             List<CategoryResponse> categoryResponses = await _categoryService.GetCategoriesAdminAsync(search);
