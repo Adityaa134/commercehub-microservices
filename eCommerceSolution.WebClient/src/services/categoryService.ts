@@ -12,8 +12,10 @@ export const categoryService = {
     return response.data;
   },
 
-  getCategoriesAdmin: async (): Promise<CategoryResponse[]> => {
-    const response = await axiosInstance.get<CategoryResponse[]>('/api/categories/admin');
+  getCategoriesAdmin: async (search?: string): Promise<CategoryResponse[]> => {
+    const response = await axiosInstance.get<CategoryResponse[]>('/api/categories/admin', {
+      params: search ? { search } : undefined,
+    });
     return response.data;
   },
 

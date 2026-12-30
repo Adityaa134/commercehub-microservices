@@ -5,6 +5,7 @@ import {
   ProductResponse,
   ProductQueryParameters,
   ProductUpdateRequest,
+  ProductStatusUpdateRequest,
   ProductAddRequest,
 } from '../../types/product.types';
 
@@ -38,6 +39,18 @@ export const productApiSlice = createApi({
       providesTags: (_result, _error, id) => [{ type: 'Product', id }],
     }),
 
+    getProductByIdAdmin: builder.query<ProductResponse, string>({
+      async queryFn(productId) {
+        try {
+          const data = await productService.getProductByIdAdmin(productId);
+          return { data };
+        } catch (error) {
+          return { error };
+        }
+      },
+      providesTags: (_result, _error, id) => [{ type: 'Product', id }],
+    }),
+
     addProduct: builder.mutation<ProductResponse, ProductAddRequest | FormData>({
       async queryFn(data) {
         try {
@@ -59,7 +72,22 @@ export const productApiSlice = createApi({
           return { error };
         }
       },
-      invalidatesTags: ['Product'],
+      invalidatesTags: (_result, _error, { id }) => ['Product', { type: 'Product', id }],
+    }),
+
+    updateProductStatus: builder.mutation<
+      ProductResponse,
+      { id: string; data: ProductStatusUpdateRequest }
+    >({
+      async queryFn({ id, data }) {
+        try {
+          const result = await productService.updateProductStatus(id, data);
+          return { data: result };
+        } catch (error) {
+          return { error };
+        }
+      },
+      invalidatesTags: (_result, _error, { id }) => ['Product', { type: 'Product', id }],
     }),
   }),
 });
@@ -67,7 +95,9 @@ export const productApiSlice = createApi({
 export const {
   useGetProductsQuery,
   useGetProductByIdQuery,
+  useGetProductByIdAdminQuery,
   useAddProductMutation,
   useUpdateProductMutation,
+  useUpdateProductStatusMutation,
 } = productApiSlice;
 

@@ -17,6 +17,10 @@ export interface ProductUpdateRequest {
   productImage?: File | null;
 }
 
+export interface ProductStatusUpdateRequest {
+  isActive: boolean;
+}
+
 export interface ProductResponse {
   productId: string;
   productName: string;
@@ -28,6 +32,7 @@ export interface ProductResponse {
   categoryName: string;
   averageRating: number;
   totalRatings: number;
+  isLowStock: boolean;
   isActive: boolean;
   createdAt: string;
 }
@@ -39,6 +44,13 @@ export interface ProductQueryParameters {
   maxPrice?: number;
   minRating?: number;
   sortBy?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminProductQueryParameters {
+  search?: string;
+  status?: string;
   page?: number;
   limit?: number;
 }

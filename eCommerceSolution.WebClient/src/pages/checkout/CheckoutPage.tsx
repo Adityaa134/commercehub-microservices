@@ -21,7 +21,6 @@ export function CheckoutPage() {
   const dispatch = useDispatch();
 
   const { items, cartTotal, totalItems, isInitialized } = useSelector((state: RootState) => state.cart);
-  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 
   const [currentStep, setCurrentStep] = useState<'address' | 'review' | 'success'>('address');
   const [addresses, setAddresses] = useState<AddressResponse[]>([]);
@@ -34,16 +33,11 @@ export function CheckoutPage() {
   useEffect(() => {
     if (!isInitialized) return;
 
-    if (!isAuthenticated) {
-      navigate('/login?redirect=/checkout');
-      return;
-    }
-
     if (currentStep === 'address' && items.length === 0 && !placedOrder) {
       navigate('/cart');
       return;
     }
-  }, [isAuthenticated, items.length, isInitialized, currentStep, placedOrder, navigate]);
+  }, [items.length, isInitialized, currentStep, placedOrder, navigate]);
 
   useEffect(() => {
     const fetchAddresses = async () => {
@@ -62,10 +56,8 @@ export function CheckoutPage() {
       }
     };
 
-    if (isAuthenticated) {
-      fetchAddresses();
-    }
-  }, [isAuthenticated]);
+    fetchAddresses();
+  }, []);
 
   const handleSelectAddress = (addressId: string) => {
     setSelectedAddressId(addressId);

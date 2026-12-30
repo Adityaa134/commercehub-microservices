@@ -319,7 +319,7 @@ export function ProductDetails() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
                 <span>Currently out of stock</span>
               </div>
-            ) : product.quantityInStock <= 5 ? (
+            ) : product.isLowStock ? (
               <div className="flex items-center gap-2 text-sm font-semibold text-[#EA580C]">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]" />
                 <span>Only {product.quantityInStock} left in stock</span>

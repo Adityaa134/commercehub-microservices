@@ -5,7 +5,8 @@ import { Provider } from 'react-redux';
 import { store } from './store';
 import './index.css';
 import App from './App';
-import { ProductsPage, ProductListingPage, ProductDetailsPage, TrendingPage, LoginPage, RegisterPage, ForgotPasswordPage, VerifyEmailPage, ConfirmEmailPage, CartPage, WishlistPage, CheckoutPage, OrdersPage, OrderDetailsPage } from './pages';
+import { AdminLayout, ProtectedRoute } from './components';
+import { ProductsPage, ProductListingPage, ProductDetailsPage, TrendingPage, LoginPage, RegisterPage, ForgotPasswordPage, VerifyEmailPage, ConfirmEmailPage, CartPage, WishlistPage, CheckoutPage, OrdersPage, OrderDetailsPage, AdminProductsPage, AdminProductFormPage, AdminCategoriesPage, AdminCategoryFormPage, AdminOrdersPage, AdminOrderDetailsPage, NotFoundPage } from './pages';
 
 const router = createBrowserRouter([
   {
@@ -33,20 +34,25 @@ const router = createBrowserRouter([
         element: <CartPage />,
       },
       {
-        path: 'checkout',
-        element: <CheckoutPage />,
-      },
-      {
-        path: 'orders',
-        element: <OrdersPage />,
-      },
-      {
-        path: 'orders/:orderId',
-        element: <OrderDetailsPage />,
-      },
-      {
-        path: 'wishlist',
-        element: <WishlistPage />,
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: 'checkout',
+            element: <CheckoutPage />,
+          },
+          {
+            path: 'orders',
+            element: <OrdersPage />,
+          },
+          {
+            path: 'orders/:orderId',
+            element: <OrderDetailsPage />,
+          },
+          {
+            path: 'wishlist',
+            element: <WishlistPage />,
+          },
+        ],
       },
       {
         path: 'login',
@@ -69,8 +75,59 @@ const router = createBrowserRouter([
         element: <ForgotPasswordPage />,
       },
       {
+        element: <ProtectedRoute allowedRoles={['Admin']} />,
+        children: [
+          {
+            path: 'admin',
+            element: <AdminLayout />,
+            children: [
+              {
+                index: true,
+                element: <Navigate to="/admin/products" replace />,
+              },
+              {
+                path: 'products',
+                element: <AdminProductsPage />,
+              },
+              {
+                path: 'products/new',
+                element: <AdminProductFormPage />,
+              },
+              {
+                path: 'products/:productId/edit',
+                element: <AdminProductFormPage />,
+              },
+              {
+                path: 'categories',
+                element: <AdminCategoriesPage />,
+              },
+              {
+                path: 'categories/new',
+                element: <AdminCategoryFormPage />,
+              },
+              {
+                path: 'categories/:categoryId/edit',
+                element: <AdminCategoryFormPage />,
+              },
+              {
+                path: 'orders',
+                element: <AdminOrdersPage />,
+              },
+              {
+                path: 'orders/:orderId',
+                element: <AdminOrderDetailsPage />,
+              },
+              {
+                path: '*',
+                element: <Navigate to="/admin/products" replace />,
+              },
+            ],
+          },
+        ],
+      },
+      {
         path: '*',
-        element: <Navigate to="/" replace />,
+        element: <NotFoundPage />,
       },
     ],
   },

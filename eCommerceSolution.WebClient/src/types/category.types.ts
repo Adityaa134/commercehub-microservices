@@ -25,5 +25,6 @@ export interface CategoryResponse {
   isActive: boolean;
   parentCategoryId: string | null;
   displayOrder: number;
+  productCount?: number;
   subCategories: CategoryResponse[];
 }

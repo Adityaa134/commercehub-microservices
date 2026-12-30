@@ -144,6 +144,11 @@ export function Navbar() {
               <Link to="/trending" className="hover:text-blue-600 transition-colors">
                 Trending
               </Link>
+              {user?.role?.toLowerCase() === 'admin' && (
+                <Link to="/admin/products" className="hover:text-blue-600 transition-colors">
+                  Admin
+                </Link>
+              )}
             </nav>
           </div>
 
@@ -417,6 +422,15 @@ export function Navbar() {
                 >
                   Trending
                 </Link>
+                {user?.role?.toLowerCase() === 'admin' && (
+                  <Link
+                    to="/admin/products"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="block text-sm font-semibold text-neutral-900 hover:text-blue-600 transition-colors"
+                  >
+                    Admin
+                  </Link>
+                )}
                 <Link
                   to={user ? '/wishlist' : '/login?redirect=/wishlist'}
                   onClick={() => setIsMobileMenuOpen(false)}

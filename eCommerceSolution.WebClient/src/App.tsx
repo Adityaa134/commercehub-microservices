@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Navbar, Footer } from './components';
 import { RootState } from './store';
 import { setCategories } from './store/slices/categorySlice';
-import { setUser } from './store/slices/authSlice';
+import { setUser, setAuthInitialized } from './store/slices/authSlice';
 import { setCart } from './store/slices/cartSlice';
 import { setWishlistIds, clearWishlist } from './store/slices/wishlistSlice';
 import categoryService from './services/categoryService';
@@ -15,6 +15,8 @@ import { CartItemResponse } from './types/cart.types';
 
 export function App() {
   const dispatch = useDispatch();
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin');
   const categories = useSelector((state: RootState) => state.categories.items);
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 
@@ -24,6 +26,8 @@ export function App() {
         const user = await authService.getMe();
         dispatch(setUser(user));
       } catch {
+      } finally {
+        dispatch(setAuthInitialized());
       }
     };
 
@@ -108,6 +112,14 @@ export function App() {
 
     loadWishlist();
   }, [isAuthenticated, dispatch]);
+
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-screen bg-[#f8f9fa] text-neutral-900">
+        <Outlet />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[#f8f9fa] text-neutral-900">
